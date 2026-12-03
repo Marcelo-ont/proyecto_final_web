@@ -1,14 +1,22 @@
 import { useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent,
   DialogTitle, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import PrintIcon from "@mui/icons-material/Print";
+import VistaEtiqueta from "../components/VistaEtiqueta";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { DataGrid, useGridApiRef, getGridStringOperators, getGridNumericOperators, gridFilteredSortedRowEntriesSelector } from "@mui/x-data-grid";
 import { esES } from "@mui/x-data-grid/locales";
-import { clientes, pedidos, productos } from "../data/datos";
+import * as datos from "../data/datos";
+
+// App entrega las etiquetas y su actualizador; VistaEtiqueta recibe una etiqueta.
+// El empleado, turno y total de piezas requieren datos que aún no están disponibles.
+const { clientes, pedidos, productos } = datos;
 
 // Los tres desplegables comparten el mismo diseño.
 const camposSeleccion = [
@@ -28,12 +36,37 @@ const filtrosNumero = getGridNumericOperators()
     label: { "=": "Igual a", ">": "Mayor que", "<": "Menor que" }[opcion.value],
   }));
 
+function compararFechas(fechaA, fechaB) {
+  function convertir(fecha) {
+    const partes = fecha.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}:\d{2})$/);
+    if (partes) {
+      const [, dia, mes, anio, hora] = partes;
+      return new Date(`${anio}-${mes}-${dia}T${hora}:00`).getTime();
+    }
+    return Date.parse(fecha);
+  }
+  return convertir(fechaA) - convertir(fechaB);
+}
+
 function Reimpresiones({ etiquetas, setEtiquetas }) {
   const tabla = useGridApiRef();
   const [botonFiltro, setBotonFiltro] = useState(null);
   const [formulario, setFormulario] = useState(null);
   const [porEliminar, setPorEliminar] = useState(null);
+  const [seleccionada, setSeleccionada] = useState(null);
+  const [paraImprimir, setParaImprimir] = useState(null);
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  function imprimirEtiqueta(etiqueta) {
+    // Preparamos la tarjeta oculta antes de abrir la impresión del navegador.
+    flushSync(() => setParaImprimir(etiqueta));
+    try {
+      window.print();
+    } finally {
+      setParaImprimir(null);
+    }
+  }
 
   function abrirEdicion(etiqueta) {
     // Editamos una copia para que Cancelar conserve los datos originales.
@@ -43,46 +76,51 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
 
   function cambiarCampo(evento) {
     const { name, value } = evento.target;
-    const cambios = { [name]: value };
-    setFormulario({ ...formulario, ...cambios });
+    setFormulario({ ...formulario, [name]: value });
     setError("");
   }
 
   function guardarCambios(evento) {
     evento.preventDefault();
-    const caja = Number(formulario.caja);
-    const piezas = Number(formulario.piezas);
-
-    if (!clientes.includes(formulario.cliente) || !pedidos.includes(formulario.pedido) || !productos.includes(formulario.producto)) {
-      setError("Selecciona cliente, pedido y producto.");
+    const original = etiquetas.find((etiqueta) => etiqueta.id === formulario.id);
+    if (!original) {
+      setError("La etiqueta ya no existe. Cierra el formulario y revisa la tabla.");
       return;
     }
-    if (!Number.isSafeInteger(caja) || caja <= 0 || !Number.isSafeInteger(piezas) || piezas <= 0) {
-      setError("Caja y piezas deben ser números enteros mayores que cero.");
+    if (!clientes.includes(formulario.cliente) || !pedidos.includes(formulario.pedido) || !productos.includes(formulario.producto)) {
+      setError("Selecciona cliente, pedido y producto.");
       return;
     }
     const cajaRepetida = etiquetas.some((etiqueta) =>
       etiqueta.id !== formulario.id &&
       etiqueta.pedido === formulario.pedido &&
-      Number(etiqueta.caja) === caja
+      Number(etiqueta.caja) === Number(original.caja)
     );
     if (cajaRepetida) {
       setError("Ese número de caja ya existe en el pedido seleccionado.");
       return;
     }
 
-    const editada = { ...formulario, caja, piezas };
+    // El requisito permite cambiar pedido, cliente y producto; conserva los demás datos.
+    const editada = {
+      ...original,
+      pedido: formulario.pedido,
+      cliente: formulario.cliente,
+      producto: formulario.producto,
+    };
     // map conserva las otras etiquetas y reemplaza solo la que tiene el mismo id.
-    setEtiquetas(etiquetas.map((etiqueta) =>
+    setEtiquetas((actuales) => actuales.map((etiqueta) =>
       etiqueta.id === editada.id ? editada : etiqueta
     ));
     setFormulario(null);
+    setAviso("Etiqueta actualizada.");
   }
 
   function eliminarEtiqueta() {
     // filter conserva todas las etiquetas excepto la seleccionada.
-    setEtiquetas(etiquetas.filter((etiqueta) => etiqueta.id !== porEliminar.id));
+    setEtiquetas((actuales) => actuales.filter((etiqueta) => etiqueta.id !== porEliminar.id));
     setPorEliminar(null);
+    setAviso("Etiqueta eliminada.");
   }
 
   function prepararCeldaCSV(valor) {
@@ -96,6 +134,10 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
     const campos = ["pedido", "cliente", "producto", "caja", "piezas", "fecha"];
     // La tabla entrega los resultados filtrados y ordenados de todas las páginas.
     const resultados = gridFilteredSortedRowEntriesSelector(tabla);
+    if (resultados.length === 0) {
+      setAviso("No hay etiquetas que coincidan con el filtro para descargar.");
+      return;
+    }
     const filas = resultados.map(({ model }) =>
       campos.map((campo) => prepararCeldaCSV(model[campo])).join(",")
     );
@@ -105,7 +147,7 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
     const url = URL.createObjectURL(archivo);
     const enlace = document.createElement("a");
     enlace.href = url;
-    enlace.download = "reporte_turno.csv";
+    enlace.download = "etiquetas_filtradas.csv";
     document.body.appendChild(enlace);
     enlace.click();
     enlace.remove();
@@ -121,15 +163,28 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
     { field: "producto", headerName: "Producto", flex: 1, minWidth: 120 },
     { field: "caja", headerName: "Caja", type: "number", width: 90 },
     { field: "piezas", headerName: "Piezas", type: "number", width: 90 },
-    { field: "fecha", headerName: "Fecha", flex: 1, minWidth: 170 },
     {
-      field: "accion", headerName: "Acciones", width: 120,
+      field: "fecha", headerName: "Fecha", flex: 1, minWidth: 170,
+      sortComparator: compararFechas,
+    },
+    {
+      field: "accion", headerName: "Acciones", width: 200,
       sortable: false, filterable: false,
       renderCell: (params) => (
         <>
+          <Tooltip title="Imprimir">
+            <IconButton aria-label="Imprimir etiqueta" onClick={() => imprimirEtiqueta(params.row)}>
+              <PrintIcon />
+            </IconButton>
+          </Tooltip>
           <Tooltip title="Editar">
             <IconButton aria-label="Editar etiqueta" color="primary" onClick={() => abrirEdicion(params.row)}>
               <EditIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Ver">
+            <IconButton aria-label="Ver etiqueta" onClick={() => setSeleccionada(params.row)}>
+              <VisibilityIcon />
             </IconButton>
           </Tooltip>
           <Tooltip title="Eliminar">
@@ -148,12 +203,13 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
   return (
     <Stack spacing={2} sx={{ minWidth: 0 }}>
       <Typography variant="h5" component="h1">ETIQUETAS</Typography>
+      {aviso && <Alert severity="info" onClose={() => setAviso("")}>{aviso}</Alert>}
       <Typography variant="body2" color="text.secondary">
         Cada fila es una etiqueta de una caja. Un pedido puede tener varias cajas.
       </Typography>
       <Box>
         <Button variant="contained" onClick={descargarReporte} disabled={etiquetas.length === 0}>
-          Descargar reporte del turno
+          Descargar CSV de etiquetas
         </Button>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           El CSV respeta los filtros y el orden de la tabla e incluye todas las páginas.
@@ -194,6 +250,27 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
         />
       </Box>
 
+      {paraImprimir && createPortal(
+        <div className="bic-impresion-directa" aria-hidden="true">
+          <VistaEtiqueta etiqueta={paraImprimir} />
+        </div>,
+        document.body
+      )}
+
+      <Dialog
+        className="bic-dialogo-etiqueta" open={seleccionada !== null}
+        onClose={() => setSeleccionada(null)} fullWidth maxWidth="sm" aria-labelledby="titulo-vista"
+      >
+        <DialogTitle id="titulo-vista">Vista previa de la etiqueta</DialogTitle>
+        <DialogContent>
+          {seleccionada && <VistaEtiqueta etiqueta={seleccionada} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setSeleccionada(null)}>Cerrar</Button>
+          <Button variant="contained" startIcon={<PrintIcon />} onClick={() => window.print()}>Imprimir</Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={formulario !== null} onClose={() => setFormulario(null)} fullWidth maxWidth="sm" aria-labelledby="titulo-editar">
         <DialogTitle id="titulo-editar">Editar etiqueta</DialogTitle>
         {formulario && (
@@ -209,8 +286,9 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
                     {campo.opciones.map((opcion) => <MenuItem key={opcion} value={opcion}>{opcion}</MenuItem>)}
                   </TextField>
                 ))}
-                <TextField required label="Caja" name="caja" type="number" value={formulario.caja} onChange={cambiarCampo} />
-                <TextField required label="Piezas" name="piezas" type="number" value={formulario.piezas} onChange={cambiarCampo} />
+                <TextField label="Caja" value={formulario.caja} slotProps={{ input: { readOnly: true } }} />
+                <TextField label="Piezas" value={formulario.piezas} slotProps={{ input: { readOnly: true } }} />
+                <Typography variant="body2" color="text.secondary">Caja y piezas se conservan como fueron generadas.</Typography>
               </Stack>
             </DialogContent>
             <DialogActions>
