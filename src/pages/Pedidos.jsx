@@ -12,7 +12,7 @@ import { api } from "../api";
 import { leerArchivo } from "../utils/excel";
 
 const columnasDelArchivo = {
-  numero: ["pedido", "numero", "numeropedido", "numerodepedido", "nopedido", "nodepedido", "id"],
+  numero: ["pedido", "numero", "numeropedido", "numerodepedido", "nopedido", "nodepedido", "idpedido", "iddepedido", "id"],
   cliente: ["cliente"],
   producto: ["producto", "color"],
   cantidad: ["cantidad", "piezas", "total"],

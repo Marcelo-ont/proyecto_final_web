@@ -47,7 +47,7 @@ La primera fila debe tener los nombres de las columnas. Se aceptan mayúsculas, 
 
 | Columna | También se reconoce como | Obligatoria |
 |---|---|---|
-| `pedido` | número, número de pedido, id | Sí |
+| `pedido` | número, número de pedido, id_pedido, id | Sí |
 | `cliente` | | Sí |
 | `producto` | color | Sí |
 | `cantidad` | piezas, total | Sí |
