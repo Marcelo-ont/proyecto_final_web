@@ -1,34 +1,63 @@
-# Empresa BIC: control de etiquetas
+# Empresa BIC: control de etiquetas (frontend)
 
-Aplicación web para que los operadores de la línea de producción de lapiceras BIC **generen, impriman y administren las etiquetas de las cajas** de cada pedido.
+Aplicación web para generar, imprimir y administrar las **etiquetas de producción** de las cajas de cada pedido. Tiene dos roles:
 
-- **Aplicación publicada:** _(pegar aquí el link de Vercel)_
-- **Repositorio:** https://github.com/Marcelo-ont/proyecto_final_web
+| Rol | Pantallas | Qué hace |
+|---|---|---|
+| **Operador** | Generar etiqueta, Reimpresiones | Genera e imprime la etiqueta de cada caja, la reimprime y descarga el reporte de su turno |
+| **Administrador** | Pedidos, Empleados, Etiquetas | Importa y da seguimiento a pedidos, administra empleados y consulta o exporta todas las etiquetas |
+
+- **Backend:** https://github.com/Marcelo-ont/back_web
+- **Aplicación desplegada:** _(pegar aquí la IP o dominio de EC2)_
 - **Prototipo en Figma:** [Ver prototipo](https://www.figma.com/proto/aQGfqZPukda5DioTNiyejh/BIC?node-id=649-1512&p=f&t=H8Xz4DDGW7hLhznc-1&scaling=min-zoom&content-scaling=fixed&page-id=630%3A877&starting-point-node-id=630%3A4525&show-proto-sidebar=1)
 
 ---
 
-## Funcionalidades
+## Pantallas
 
-### Generar etiqueta (`/`)
-- Formulario para elegir **cliente**, **pedido** y **producto** (azul, negra o roja) e indicar el **número de caja** y las **piezas**.
-- **Vista previa en vivo** de la etiqueta mientras se llena el formulario.
-- Revisa que todos los campos estén llenos antes de guardar.
-- Botón **Guardar e imprimir**: guarda la etiqueta con la fecha y hora actuales y abre la ventana de impresión.
+### Inicio de sesión
+Número de empleado y contraseña. Según el rol se muestra un menú distinto, con el nombre y el rol del usuario arriba.
 
-### Reimpresiones (`/reimpresiones`)
-- Tabla con todas las etiquetas generadas, con **orden por columna**, **filtros** y **paginación**.
-- Acciones por cada etiqueta:
-  - **Imprimir:** vuelve a imprimir la etiqueta.
-  - **Editar:** cambia los datos de la etiqueta.
-  - **Ver:** muestra la etiqueta en una ventana.
-  - **Eliminar:** borra la etiqueta, pidiendo confirmación.
-- **Descargar CSV de etiquetas:** exporta a un archivo `.csv` las etiquetas de la tabla, respetando los filtros y el orden aplicados.
+### Generar etiqueta (operador)
+- Se elige el **cliente**; la lista de **pedidos** muestra solo los de ese cliente que no están terminados, y el **producto** sale del pedido.
+- La **caja** y las **piezas** se calculan solas: siguiente caja libre del pedido y piezas por caja (la última lleva las que sobran).
+- **Vista previa** de la etiqueta en vivo.
+- **Guardar e imprimir** guarda la etiqueta y abre la impresión del **PDF**.
+- No deja generar más etiquetas de las que necesita el pedido.
 
-### Impresión
-Al imprimir **solo sale la etiqueta**: la barra, el menú y el formulario se ocultan con estilos `@media print`.
+### Reimpresiones (operador)
+- Tabla con las etiquetas que generó el operador: filtros por columna, operador y valor, orden y paginación.
+- **Imprimir** (PDF), **Editar** (pedido, cliente y producto), **Ver** (vista y PDF) y **Eliminar** (solo las de su turno).
+- **Descargar reporte del turno** en Excel: hoja con las etiquetas del día y hoja con el **avance (%)** de los pedidos trabajados.
 
-> **Nota:** el proyecto no tiene backend. Los datos viven en memoria (en `src/data/datos.js`), así que al recargar la página se regresa a los datos de ejemplo.
+### Pedidos (administrador)
+- **Importar pedidos** desde un archivo **Excel (.xlsx) o CSV**. Hay un archivo de ejemplo en [`public/ejemplo_pedidos.csv`](public/ejemplo_pedidos.csv).
+- Lista con cantidad, producto, cliente, fecha, cajas, **estatus** (no iniciado, progreso, terminado) y **porcentaje de avance**.
+- Eliminar solo pedidos **no iniciados**.
+
+### Empleados (administrador)
+Agregar, editar y eliminar empleados con número, nombre, apellido, turno, rol y contraseña.
+
+### Etiquetas (administrador)
+Todas las etiquetas con su id, quién la generó, imprimir, editar y ver en PDF, y **Descargar Excel**.
+
+### Formato del archivo de pedidos
+
+La primera fila debe tener los nombres de las columnas. Se aceptan mayúsculas, acentos y espacios:
+
+| Columna | También se reconoce como | Obligatoria |
+|---|---|---|
+| `pedido` | número, número de pedido, id | Sí |
+| `cliente` | | Sí |
+| `producto` | color | Sí |
+| `cantidad` | piezas, total | Sí |
+| `piezas_por_caja` | piezas por caja, por caja | No (50 si no viene) |
+| `fecha` | | No (hoy si no viene) |
+
+```csv
+pedido,cliente,producto,cantidad,piezas_por_caja,fecha
+1,Cliente 1,roja,1000,50,12/05/2025
+```
 
 ---
 
@@ -36,83 +65,83 @@ Al imprimir **solo sale la etiqueta**: la barra, el menú y el formulario se ocu
 
 | Tecnología | Para qué se usó |
 |---|---|
-| [React](https://react.dev) | Interfaz por componentes y manejo de estado con `useState` |
-| [Vite](https://vite.dev) | Servidor de desarrollo y compilación |
+| [React](https://react.dev) + [Vite](https://vite.dev) | Interfaz por componentes |
 | [Material UI](https://mui.com) | Componentes visuales (barra, menú, formularios, diálogos, íconos) |
-| [MUI X Data Grid](https://mui.com/x/react-data-grid/) | Tabla de reimpresiones con orden, filtros y paginación |
-| [React Router](https://reactrouter.com) | Navegación entre las dos páginas |
-| [Vercel](https://vercel.com) | Hosting de la aplicación |
+| [MUI X Data Grid](https://mui.com/x/react-data-grid/) | Tablas con filtros, orden y paginación |
+| [React Router](https://reactrouter.com) | Navegación entre pantallas |
+| [jsPDF](https://github.com/parallax/jsPDF) | Etiqueta en PDF |
+| [SheetJS (xlsx)](https://sheetjs.com) | Leer Excel/CSV y descargar Excel |
+| nginx + Docker | Servir la app en producción |
+
+## Estructura
+
+```
+src/
+├── main.jsx                  # Router y tema de MUI
+├── App.jsx                   # Sesión, layout y rutas según el rol
+├── api.js                    # fetch al backend con el token
+├── components/
+│   ├── BarraSuperior.jsx     # Barra azul con el título
+│   ├── MenuLateral.jsx       # Usuario, links según el rol y cerrar sesión
+│   ├── VistaEtiqueta.jsx     # Vista previa de la etiqueta
+│   └── TablaEtiquetas.jsx    # Tabla con imprimir, editar, ver y eliminar (la usan Reimpresiones y Etiquetas)
+├── pages/
+│   ├── Login.jsx
+│   ├── GenerarEtiqueta.jsx
+│   ├── Reimpresiones.jsx
+│   ├── Pedidos.jsx
+│   ├── Empleados.jsx
+│   └── Etiquetas.jsx
+└── utils/
+    ├── pdf.js                # Crea, muestra e imprime la etiqueta en PDF
+    ├── excel.js              # Lee archivos Excel/CSV y descarga Excel
+    └── fechas.js             # Formato de fechas
+```
 
 ---
 
-## Cómo correrlo en tu computadora
+## Tutorial: correrlo en tu computadora
 
-Requisitos: [Node.js](https://nodejs.org) (versión LTS) y [Git](https://git-scm.com).
+Requisitos: [Node.js](https://nodejs.org) (LTS) y el [backend](https://github.com/Marcelo-ont/back_web) corriendo en el puerto 8000 (ver su README).
 
 ```bash
-git clone https://github.com/Marcelo-ont/proyecto_final_web.git
-cd proyecto_final_web
+git clone https://github.com/Marcelo-ont/proyecto_final_web.git proyecto_final
+cd proyecto_final
 npm install
 npm run dev
 ```
 
-Abrir http://localhost:5173 en el navegador.
+Abre http://localhost:5173. Vite manda las llamadas a `/api` al backend en `localhost:8000`.
 
-Otros comandos:
+Usuarios de prueba (se crean solos la primera vez):
+
+| Número | Contraseña | Rol |
+|---|---|---|
+| 1 | `admin123` | Administrador |
+| 2 | `operador123` | Operador |
+
+Para probar: entra como administrador, importa `public/ejemplo_pedidos.csv` en **Pedidos**, cierra sesión y entra como operador para generar etiquetas.
 
 | Comando | Qué hace |
 |---|---|
-| `npm run build` | Genera la versión final en la carpeta `dist/` |
-| `npm run preview` | Abre la versión compilada para probarla |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Versión final en `dist/` |
 | `npm run lint` | Revisa el código con ESLint |
 
----
+## Docker y despliegue en AWS EC2
 
-## Estructura del proyecto
+Este repo trae su `Dockerfile`: compila la app y la sirve con **nginx**, que además manda `/api` al contenedor del backend (`nginx.conf`).
 
-```
-src/
-├── main.jsx                  # Punto de entrada: Router y estilos base de MUI
-├── App.jsx                   # Layout general, rutas y lista de etiquetas compartida
-├── index.css                 # Estilos para imprimir solo la etiqueta
-├── data/
-│   └── datos.js              # Clientes, pedidos, productos y etiquetas de ejemplo
-├── components/
-│   ├── BarraSuperior.jsx     # Barra azul con el título y el botón de menú
-│   ├── MenuLateral.jsx       # Datos del usuario y links a las páginas
-│   └── VistaEtiqueta.jsx     # Tarjeta de la etiqueta (se usa en las dos páginas)
-└── pages/
-    ├── GenerarEtiqueta.jsx   # Formulario + vista previa + guardar e imprimir
-    └── Reimpresiones.jsx     # Tabla con acciones y descarga del CSV
-```
-
-### Cómo se comparten los datos
-`App.jsx` guarda la lista de etiquetas en un `useState` y se la pasa a las dos páginas como props (`etiquetas` y `setEtiquetas`). Por eso, una etiqueta creada en **Generar etiqueta** aparece de inmediato en **Reimpresiones**.
-
-Cada etiqueta tiene esta forma:
-
-```js
-{ id, pedido, cliente, producto, caja, piezas, fecha }
-```
+El `docker-compose.yml` que levanta **front + back + MongoDB** y el tutorial paso a paso para **EC2** están en el [README del backend](https://github.com/Marcelo-ont/back_web#tutorial-desplegar-en-aws-ec2).
 
 ---
 
-## Despliegue en Vercel
-
-1. Entrar a [vercel.com](https://vercel.com) con la cuenta de GitHub.
-2. **Add New → Project** y elegir el repositorio `proyecto_final_web`.
-3. Vercel detecta Vite solo. Dejar la configuración como viene y dar **Deploy**.
-
-El archivo `vercel.json` hace que rutas como `/reimpresiones` funcionen al recargar la página. Cada `git push` a `main` vuelve a publicar la aplicación automáticamente.
-
----
-
-## Equipo y organización
+## Equipo
 
 | Integrante | Responsabilidad |
 |---|---|
-| **Marcelo** | Base del proyecto: estructura, datos de ejemplo, rutas, barra superior y menú lateral. Revisión y unión de los Pull Requests. |
-| **Massimo** | Página *Generar etiqueta*, tarjeta de la etiqueta (`VistaEtiqueta`) y estilos de impresión. |
-| **Wyatt** | Página *Reimpresiones*: tabla, filtros, acciones (ver, imprimir, editar, eliminar) y descarga del CSV. |
+| **Marcelo** | Estructura del proyecto, layout y rutas, backend, Docker y despliegue. Revisión de Pull Requests. |
+| **Massimo** | Pantalla *Generar etiqueta* y vista de la etiqueta. |
+| **Wyatt** | Pantalla *Reimpresiones*: tabla, filtros y acciones. |
 
-Cada integrante trabajó en su propia rama (`massimo-generar`, `wyatt-reimpresiones`) y los cambios se unieron a `main` con Pull Requests en GitHub.
+Cada integrante trabajó en su propia rama y los cambios se unieron a `main` con Pull Requests.

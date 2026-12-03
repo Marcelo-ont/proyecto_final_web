@@ -14,7 +14,6 @@ function Fila({ titulo, valor }) {
 function VistaEtiqueta({ etiqueta }) {
   return (
     <Paper
-      id="etiqueta-imprimir"
       elevation={0}
       sx={{ border: "3px solid #3a75d0", borderRadius: 2, p: 3, maxWidth: 450 }}
     >
@@ -22,7 +21,7 @@ function VistaEtiqueta({ etiqueta }) {
         Etiqueta de producción
       </Typography>
       <Typography sx={{ letterSpacing: 3, color: "grey.700", fontWeight: "bold" }}>
-        LAPICERAS BIC
+        LAPICERAS BIG
       </Typography>
       <Box sx={{ width: 60, height: 4, bgcolor: "#3a75d0", mt: 1, mb: 2 }} />
 

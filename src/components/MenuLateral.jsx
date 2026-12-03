@@ -7,11 +7,25 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
 import Divider from "@mui/material/Divider";
 import AccountBoxIcon from "@mui/icons-material/AccountBox";
+import LogoutIcon from "@mui/icons-material/Logout";
 
 const ANCHO_MENU = 260;
 
-function MenuLateral() {
+const linksPorRol = {
+  operador: [
+    { ruta: "/", texto: "Generar etiqueta" },
+    { ruta: "/reimpresiones", texto: "Reimpresiones" },
+  ],
+  administrador: [
+    { ruta: "/pedidos", texto: "Pedidos" },
+    { ruta: "/empleados", texto: "Empleados" },
+    { ruta: "/etiquetas", texto: "Etiquetas" },
+  ],
+};
+
+function MenuLateral({ usuario, onSalir }) {
   const location = useLocation();
+  const links = linksPorRol[usuario.rol];
 
   return (
     <Drawer
@@ -25,9 +39,11 @@ function MenuLateral() {
       <Box sx={{ display: "flex", gap: 2, p: 2 }}>
         <AccountBoxIcon sx={{ fontSize: 48, color: "grey.700" }} />
         <Box>
-          <Typography variant="h6">Imprenta</Typography>
+          <Typography variant="h6">
+            {usuario.nombre} {usuario.apellido}
+          </Typography>
           <Typography variant="body2" color="text.secondary">
-            Usuario Operador
+            Usuario {usuario.rol === "administrador" ? "Administrador" : "Operador"}
           </Typography>
         </Box>
       </Box>
@@ -35,17 +51,21 @@ function MenuLateral() {
       <Divider />
 
       <List disablePadding>
-        <ListItemButton component={Link} to="/" selected={location.pathname === "/"} divider>
-          <ListItemText primary="Generar etiqueta" />
-        </ListItemButton>
+        {links.map((link) => (
+          <ListItemButton
+            key={link.ruta}
+            component={Link}
+            to={link.ruta}
+            selected={location.pathname === link.ruta}
+            divider
+          >
+            <ListItemText primary={link.texto} />
+          </ListItemButton>
+        ))}
 
-        <ListItemButton
-          component={Link}
-          to="/reimpresiones"
-          selected={location.pathname === "/reimpresiones"}
-          divider
-        >
-          <ListItemText primary="Reimpresiones" />
+        <ListItemButton onClick={onSalir}>
+          <LogoutIcon sx={{ mr: 1, color: "grey.700" }} />
+          <ListItemText primary="Cerrar sesión" />
         </ListItemButton>
       </List>
     </Drawer>
