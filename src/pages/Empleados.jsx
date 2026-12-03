@@ -41,8 +41,8 @@ function Empleados({ usuario }) {
   };
 
   const guardar = async () => {
-    const { numero, nombre, apellido, password } = formulario;
-    if (!numero || !nombre || !apellido || (esNuevo && !password)) {
+    const { numero, nombre, password } = formulario;
+    if (!numero || !nombre || (esNuevo && !password)) {
       setError("Llena todos los campos.");
       return;
     }
@@ -129,7 +129,7 @@ function Empleados({ usuario }) {
               {error && <Alert severity="error">{error}</Alert>}
               <TextField label="Número de empleado" name="numero" type="number" value={formulario.numero} onChange={cambiarCampo} />
               <TextField label="Nombre" name="nombre" value={formulario.nombre} onChange={cambiarCampo} />
-              <TextField label="Apellido" name="apellido" value={formulario.apellido} onChange={cambiarCampo} />
+              <TextField label="Apellido (opcional)" name="apellido" value={formulario.apellido} onChange={cambiarCampo} />
               <TextField select label="Turno" name="turno" value={formulario.turno} onChange={cambiarCampo}>
                 {turnos.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
               </TextField>

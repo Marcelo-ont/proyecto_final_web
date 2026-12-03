@@ -8,7 +8,7 @@ Aplicación web para generar, imprimir y administrar las **etiquetas de producci
 | **Administrador** | Pedidos, Empleados, Etiquetas | Importa y da seguimiento a pedidos, administra empleados y consulta o exporta todas las etiquetas |
 
 - **Backend:** https://github.com/Marcelo-ont/back_web
-- **Aplicación desplegada:** _(pegar aquí la IP o dominio de EC2)_
+- **Aplicación desplegada:** http://3.12.41.78
 - **Prototipo en Figma:** [Ver prototipo](https://www.figma.com/proto/aQGfqZPukda5DioTNiyejh/BIC?node-id=649-1512&p=f&t=H8Xz4DDGW7hLhznc-1&scaling=min-zoom&content-scaling=fixed&page-id=630%3A877&starting-point-node-id=630%3A4525&show-proto-sidebar=1)
 
 ---
@@ -36,7 +36,7 @@ Número de empleado y contraseña. Según el rol se muestra un menú distinto, c
 - Eliminar solo pedidos **no iniciados**.
 
 ### Empleados (administrador)
-Agregar, editar y eliminar empleados con número, nombre, apellido, turno, rol y contraseña.
+Agregar, editar y eliminar empleados con número, nombre, apellido (opcional), turno, rol y contraseña.
 
 ### Etiquetas (administrador)
 Todas las etiquetas con su id, quién la generó, imprimir, editar y ver en PDF, y **Descargar Excel**.
@@ -115,10 +115,11 @@ Abre http://localhost:5173. Vite manda las llamadas a `/api` al backend en `loca
 
 Usuarios de prueba (se crean solos la primera vez):
 
-| Número | Contraseña | Rol |
-|---|---|---|
-| 1 | `admin123` | Administrador |
-| 2 | `operador123` | Operador |
+| Número | Nombre | Contraseña | Rol |
+|---|---|---|---|
+| 1 | Marcelo | `admin123` | Administrador |
+| 2 | Massimo | `operador123` | Operador |
+| 3 | Wyatt | `operador123` | Operador |
 
 Para probar: entra como administrador, importa `public/ejemplo_pedidos.csv` en **Pedidos**, cierra sesión y entra como operador para generar etiquetas.
 
