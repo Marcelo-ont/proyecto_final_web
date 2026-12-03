@@ -12,14 +12,15 @@ import { clientes, pedidos, productos } from "../data/datos";
 const formVacio = { cliente: "", pedido: "", producto: "", caja: "", piezas: "" };
 
 function GenerarEtiqueta({ etiquetas, setEtiquetas }) {
-    const [form, setForm] = useState(formVacio);
-    const [error, setError] = useState("");
+  const [form, setForm] = useState(formVacio);
+  const [error, setError] = useState("");
 
-    const handleChange = (e) => {
+  const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError("");
   };
-    const guardarEImprimir = () => {
+
+  const guardarEImprimir = () => {
     if (!form.cliente || !form.pedido || !form.producto || !form.caja || !form.piezas) {
       setError("Llena todos los campos.");
       return;
@@ -37,6 +38,7 @@ function GenerarEtiqueta({ etiquetas, setEtiquetas }) {
     window.print();
     setForm(formVacio);
   };
+
   return (
     <Box>
       <Typography variant="overline" sx={{ fontSize: 16 }}>
@@ -85,3 +87,5 @@ function GenerarEtiqueta({ etiquetas, setEtiquetas }) {
     </Box>
   );
 }
+
+export default GenerarEtiqueta;
