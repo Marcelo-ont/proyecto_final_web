@@ -140,9 +140,9 @@ La app corre con **4 contenedores** definidos en el `docker-compose.yml` del bac
 | `proxy` | nginx: recibe las visitas, manda `/api` al back y lo demás al front |
 | `front` | Este repo: la app de React ya compilada |
 | `back` | API de Express |
-| `mongo` | Base de datos |
+| `respaldo` | Respaldo diario de la base de datos |
 
-Está desplegada en **AWS EC2** con el dominio **https://pajedon.jorgeup.fun** (Cloudflare + nginx-proxy). El tutorial paso a paso está en el [README del backend](https://github.com/Marcelo-ont/back_web#readme).
+La base de datos es **MongoDB Atlas**, un servicio externo fuera de la máquina virtual de AWS. La app está desplegada en **AWS EC2** con el dominio **https://pajedon.jorgeup.fun** (Cloudflare + nginx-proxy). El tutorial paso a paso está en el [README del backend](https://github.com/Marcelo-ont/back_web#readme).
 
 ---
 
