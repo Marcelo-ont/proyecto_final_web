@@ -1,8 +1,21 @@
 import { useState } from "react";
-import { Box, Button, Stack, Typography } from "@mui/material";
+import {
+  Alert, Box, Button, Dialog, DialogActions, DialogContent,
+  DialogTitle, IconButton, MenuItem, Stack, TextField, Tooltip, Typography,
+} from "@mui/material";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { DataGrid, useGridApiRef, getGridStringOperators, getGridNumericOperators } from "@mui/x-data-grid";
 import { esES } from "@mui/x-data-grid/locales";
+import { clientes, pedidos, productos } from "../data/datos";
+
+// Los tres desplegables comparten el mismo diseño.
+const camposSeleccion = [
+  { nombre: "cliente", titulo: "Cliente", opciones: clientes },
+  { nombre: "pedido", titulo: "Pedido", opciones: pedidos },
+  { nombre: "producto", titulo: "Producto", opciones: productos },
+];
 
 // Conservamos solo las condiciones básicas del filtro de Material UI.
 const filtrosTexto = getGridStringOperators().filter((opcion) =>
@@ -15,9 +28,62 @@ const filtrosNumero = getGridNumericOperators()
     label: { "=": "Igual a", ">": "Mayor que", "<": "Menor que" }[opcion.value],
   }));
 
-function Reimpresiones({ etiquetas }) {
+function Reimpresiones({ etiquetas, setEtiquetas }) {
   const tabla = useGridApiRef();
   const [botonFiltro, setBotonFiltro] = useState(null);
+  const [formulario, setFormulario] = useState(null);
+  const [porEliminar, setPorEliminar] = useState(null);
+  const [error, setError] = useState("");
+
+  function abrirEdicion(etiqueta) {
+    // Editamos una copia para que Cancelar conserve los datos originales.
+    setFormulario({ ...etiqueta });
+    setError("");
+  }
+
+  function cambiarCampo(evento) {
+    const { name, value } = evento.target;
+    const cambios = { [name]: value };
+    setFormulario({ ...formulario, ...cambios });
+    setError("");
+  }
+
+  function guardarCambios(evento) {
+    evento.preventDefault();
+    const caja = Number(formulario.caja);
+    const piezas = Number(formulario.piezas);
+
+    if (!clientes.includes(formulario.cliente) || !pedidos.includes(formulario.pedido) || !productos.includes(formulario.producto)) {
+      setError("Selecciona cliente, pedido y producto.");
+      return;
+    }
+    if (!Number.isSafeInteger(caja) || caja <= 0 || !Number.isSafeInteger(piezas) || piezas <= 0) {
+      setError("Caja y piezas deben ser números enteros mayores que cero.");
+      return;
+    }
+    const cajaRepetida = etiquetas.some((etiqueta) =>
+      etiqueta.id !== formulario.id &&
+      etiqueta.pedido === formulario.pedido &&
+      Number(etiqueta.caja) === caja
+    );
+    if (cajaRepetida) {
+      setError("Ese número de caja ya existe en el pedido seleccionado.");
+      return;
+    }
+
+    const editada = { ...formulario, caja, piezas };
+    // map conserva las otras etiquetas y reemplaza solo la que tiene el mismo id.
+    setEtiquetas(etiquetas.map((etiqueta) =>
+      etiqueta.id === editada.id ? editada : etiqueta
+    ));
+    setFormulario(null);
+  }
+
+  function eliminarEtiqueta() {
+    // filter conserva todas las etiquetas excepto la seleccionada.
+    setEtiquetas(etiquetas.filter((etiqueta) => etiqueta.id !== porEliminar.id));
+    setPorEliminar(null);
+  }
 
   const columnas = [
     {
@@ -29,6 +95,24 @@ function Reimpresiones({ etiquetas }) {
     { field: "caja", headerName: "Caja", type: "number", width: 90 },
     { field: "piezas", headerName: "Piezas", type: "number", width: 90 },
     { field: "fecha", headerName: "Fecha", flex: 1, minWidth: 170 },
+    {
+      field: "accion", headerName: "Acciones", width: 120,
+      sortable: false, filterable: false,
+      renderCell: (params) => (
+        <>
+          <Tooltip title="Editar">
+            <IconButton aria-label="Editar etiqueta" color="primary" onClick={() => abrirEdicion(params.row)}>
+              <EditIcon />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Eliminar">
+            <IconButton aria-label="Eliminar etiqueta" color="error" onClick={() => setPorEliminar(params.row)}>
+              <DeleteIcon />
+            </IconButton>
+          </Tooltip>
+        </>
+      ),
+    },
   ].map((columna) => ({
     ...columna,
     filterOperators: columna.type === "number" ? filtrosNumero : filtrosTexto,
@@ -73,6 +157,45 @@ function Reimpresiones({ etiquetas }) {
           }}
         />
       </Box>
+
+      <Dialog open={formulario !== null} onClose={() => setFormulario(null)} fullWidth maxWidth="sm" aria-labelledby="titulo-editar">
+        <DialogTitle id="titulo-editar">Editar etiqueta</DialogTitle>
+        {formulario && (
+          <Box component="form" onSubmit={guardarCambios} noValidate>
+            <DialogContent>
+              <Stack spacing={2} sx={{ pt: 1 }}>
+                {error && <Alert severity="error">{error}</Alert>}
+                {camposSeleccion.map((campo) => (
+                  <TextField
+                    key={campo.nombre} select required label={campo.titulo}
+                    name={campo.nombre} value={formulario[campo.nombre]} onChange={cambiarCampo}
+                  >
+                    {campo.opciones.map((opcion) => <MenuItem key={opcion} value={opcion}>{opcion}</MenuItem>)}
+                  </TextField>
+                ))}
+                <TextField required label="Caja" name="caja" type="number" value={formulario.caja} onChange={cambiarCampo} />
+                <TextField required label="Piezas" name="piezas" type="number" value={formulario.piezas} onChange={cambiarCampo} />
+              </Stack>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setFormulario(null)}>Cancelar</Button>
+              <Button type="submit" variant="contained">Guardar cambios</Button>
+            </DialogActions>
+          </Box>
+        )}
+      </Dialog>
+
+      <Dialog open={porEliminar !== null} onClose={() => setPorEliminar(null)} aria-labelledby="titulo-eliminar">
+        <DialogTitle id="titulo-eliminar">Eliminar etiqueta</DialogTitle>
+        <DialogContent>
+          <Typography>¿Seguro que quieres eliminar esta etiqueta?</Typography>
+          {porEliminar && <Typography color="text.secondary">{porEliminar.pedido} · Caja {porEliminar.caja} · {porEliminar.cliente}</Typography>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPorEliminar(null)}>Cancelar</Button>
+          <Button color="error" variant="contained" onClick={eliminarEtiqueta}>Eliminar</Button>
+        </DialogActions>
+      </Dialog>
     </Stack>
   );
 }
