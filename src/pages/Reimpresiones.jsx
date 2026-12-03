@@ -6,7 +6,7 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import { DataGrid, useGridApiRef, getGridStringOperators, getGridNumericOperators } from "@mui/x-data-grid";
+import { DataGrid, useGridApiRef, getGridStringOperators, getGridNumericOperators, gridFilteredSortedRowEntriesSelector } from "@mui/x-data-grid";
 import { esES } from "@mui/x-data-grid/locales";
 import { clientes, pedidos, productos } from "../data/datos";
 
@@ -85,6 +85,33 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
     setPorEliminar(null);
   }
 
+  function prepararCeldaCSV(valor) {
+    let texto = String(valor ?? "");
+    // Evita que una hoja de cálculo interprete el contenido como una fórmula.
+    if (/^\s*[=+@-]/.test(texto)) texto = "'" + texto;
+    return '"' + texto.replaceAll('"', '""') + '"';
+  }
+
+  function descargarReporte() {
+    const campos = ["pedido", "cliente", "producto", "caja", "piezas", "fecha"];
+    // La tabla entrega los resultados filtrados y ordenados de todas las páginas.
+    const resultados = gridFilteredSortedRowEntriesSelector(tabla);
+    const filas = resultados.map(({ model }) =>
+      campos.map((campo) => prepararCeldaCSV(model[campo])).join(",")
+    );
+    const csv = [campos.join(","), ...filas].join("\r\n");
+    // La marca inicial ayuda a Excel a reconocer los acentos en UTF-8.
+    const archivo = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = "reporte_turno.csv";
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const columnas = [
     {
       field: "pedido", headerName: "Pedido", flex: 1, minWidth: 120,
@@ -124,6 +151,15 @@ function Reimpresiones({ etiquetas, setEtiquetas }) {
       <Typography variant="body2" color="text.secondary">
         Cada fila es una etiqueta de una caja. Un pedido puede tener varias cajas.
       </Typography>
+      <Box>
+        <Button variant="contained" onClick={descargarReporte} disabled={etiquetas.length === 0}>
+          Descargar reporte del turno
+        </Button>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          El CSV respeta los filtros y el orden de la tabla e incluye todas las páginas.
+          Por ahora no distingue empleados ni turnos.
+        </Typography>
+      </Box>
       <Stack direction="row" spacing={1}>
         <Button ref={setBotonFiltro} variant="outlined" startIcon={<FilterListIcon />} onClick={() => tabla.current.showFilterPanel()}>
           Filtrar
