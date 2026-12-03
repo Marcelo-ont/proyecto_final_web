@@ -131,9 +131,9 @@ Para probar: entra como administrador, importa `public/ejemplo_pedidos.csv` en *
 
 ## Docker y despliegue en AWS EC2
 
-Este repo trae su `Dockerfile`: compila la app y la sirve con **nginx**, que además manda `/api` al contenedor del backend (`nginx.conf`).
+Este repo trae su `Dockerfile`: compila la app y la sirve con **nginx** (`nginx.conf`). El contenedor `proxy` del backend es el que recibe las visitas y manda `/api` al back.
 
-El `docker-compose.yml` que levanta **front + back + MongoDB** y el tutorial paso a paso para **EC2** están en el [README del backend](https://github.com/Marcelo-ont/back_web#tutorial-desplegar-en-aws-ec2).
+El `docker-compose.yml` que levanta los 4 contenedores (**proxy + front + back + MongoDB**) y el tutorial paso a paso para **EC2** están en el [README del backend](https://github.com/Marcelo-ont/back_web#tutorial-desplegar-en-aws-ec2).
 
 ---
 
