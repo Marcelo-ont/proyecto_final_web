@@ -8,7 +8,7 @@ Aplicación web para generar, imprimir y administrar las **etiquetas de producci
 | **Administrador** | Pedidos, Empleados, Etiquetas | Importa y da seguimiento a pedidos, administra empleados y consulta o exporta todas las etiquetas |
 
 - **Backend:** https://github.com/Marcelo-ont/back_web
-- **Aplicación desplegada:** http://3.12.41.78
+- **Aplicación desplegada:** https://pajedon.jorgeup.fun
 - **Prototipo en Figma:** [Ver prototipo](https://www.figma.com/proto/aQGfqZPukda5DioTNiyejh/BIC?node-id=649-1512&p=f&t=H8Xz4DDGW7hLhznc-1&scaling=min-zoom&content-scaling=fixed&page-id=630%3A877&starting-point-node-id=630%3A4525&show-proto-sidebar=1)
 
 ---
@@ -129,11 +129,20 @@ Para probar: entra como administrador, importa `public/ejemplo_pedidos.csv` en *
 | `npm run build` | Versión final en `dist/` |
 | `npm run lint` | Revisa el código con ESLint |
 
-## Docker y despliegue en AWS EC2
+## Docker y despliegue
 
-Este repo trae su `Dockerfile`: compila la app y la sirve con **nginx** (`nginx.conf`). El contenedor `proxy` del backend es el que recibe las visitas y manda `/api` al back.
+Este repo trae su `Dockerfile`: compila la app y la sirve con **nginx** (`nginx.conf`).
 
-El `docker-compose.yml` que levanta los 4 contenedores (**proxy + front + back + MongoDB**) y el tutorial paso a paso para **EC2** están en el [README del backend](https://github.com/Marcelo-ont/back_web#tutorial-desplegar-en-aws-ec2).
+La app corre con **4 contenedores** definidos en el `docker-compose.yml` del backend:
+
+| Contenedor | Qué hace |
+|---|---|
+| `proxy` | nginx: recibe las visitas, manda `/api` al back y lo demás al front |
+| `front` | Este repo: la app de React ya compilada |
+| `back` | API de Express |
+| `mongo` | Base de datos |
+
+Está desplegada en **AWS EC2** con el dominio **https://pajedon.jorgeup.fun** (Cloudflare + nginx-proxy). El tutorial paso a paso está en el [README del backend](https://github.com/Marcelo-ont/back_web#readme).
 
 ---
 
